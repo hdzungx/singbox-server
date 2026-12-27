@@ -92,6 +92,11 @@
     #idle b { color: var(--accent); }
     #idle .code { font-size: 20px; color: var(--muted); }
     #idle .code b { color: var(--text); letter-spacing: 4px; font-size: 26px; }
+    #switchHost {
+      margin-top: 4px; padding: 12px 26px; font-size: 22px; font-weight: 700; font-family: inherit;
+      border-radius: 8px; border: 2px solid var(--line); background: var(--chip); color: var(--text);
+    }
+    #switchHost:focus { outline: none; border-color: var(--accent); }
     #gate {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 7; display: none;
       align-items: center; justify-content: center; background: rgba(0,0,0,.72); cursor: pointer;
@@ -152,6 +157,7 @@
         <div class="big-qr"><img id="idleQr" alt="QR"></div>
         <p>Quét mã QR để <b>chọn bài</b></p>
         <p class="code">Mã phòng <b id="roomCode">----</b></p>
+        <button id="switchHost" type="button">Đổi máy chủ</button>
       </div>
     </div>
 
@@ -372,6 +378,14 @@ function fullscreen() {
 
 const panelOpen = () => document.body.classList.contains('panel-open');
 
+function goChooser() {
+  if (window.history.length > 1) {
+    window.history.back();
+  } else {
+    try { tizen.application.getCurrentApplication().exit(); } catch (e) {}
+  }
+}
+
 function openCtrl() {
   if (!roomInfo.code) {
     $('notice').textContent = 'Chưa có phòng, đang kết nối máy chủ...';
@@ -399,6 +413,8 @@ function toggleCtrl() {
 
 window.closeCtrl = closeCtrl;
 $('ctrlBtn').onclick = toggleCtrl;
+$('switchHost').onclick = goChooser;
+if (!(typeof tizen !== 'undefined' && tizen.application)) $('switchHost').style.display = 'none';
 
 $('gate').addEventListener('click', unlock);
 
@@ -419,6 +435,11 @@ document.addEventListener('keydown', e => {
       e.preventDefault();
       closeCtrl();
     }
+    return;
+  }
+  if (e.keyCode === KEY_BACK || e.keyCode === KEY_ESC) {
+    e.preventDefault();
+    goChooser();
     return;
   }
   fullscreen();
@@ -488,6 +509,7 @@ function showIdle() {
   $('soonTag').classList.remove('show');
   setMode(null);
   setNow('Chưa có bài');
+  if (!panelOpen()) setTimeout(() => $('switchHost').focus(), 0);
 }
 
 function control(action) {
